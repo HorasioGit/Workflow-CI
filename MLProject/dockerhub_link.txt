@@ -1,0 +1,9 @@
+Tautan Docker Hub Image:
+https://hub.docker.com/r/horasiogit/fraud-detection-horasio
+
+Perintah untuk pull image:
+docker pull horasiogit/fraud-detection-horasio:latest
+
+Catatan:
+- Ganti 'horasiogit' dengan username Docker Hub kamu
+- Image ini dibuat otomatis oleh GitHub Actions setiap kali workflow CI berjalan

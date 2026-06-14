@@ -1,0 +1,9 @@
+name: fraud-detection-horasio
+
+entry_points:
+  main:
+    parameters:
+      learning_rate: {type: float, default: 0.1}
+      n_estimators: {type: int, default: 150}
+      max_depth: {type: int, default: 5}
+    command: "python modelling.py --learning_rate {learning_rate} --n_estimators {n_estimators} --max_depth {max_depth}"

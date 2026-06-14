@@ -1,0 +1,66 @@
+name: CI - Fraud Detection Training
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas numpy scikit-learn mlflow dagshub matplotlib seaborn
+
+      - name: Set MLflow DagsHub credentials
+        env:
+          MLFLOW_TRACKING_USERNAME: ${{ secrets.DAGSHUB_USERNAME }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.DAGSHUB_TOKEN }}
+          MLFLOW_TRACKING_URI: https://dagshub.com/HorasioGit/Eksperimen_SML_Horasio-Nissi-Immanuel.mlflow
+        run: |
+          echo "MLflow tracking URI set to DagsHub"
+
+      - name: Run MLflow Project
+        env:
+          MLFLOW_TRACKING_USERNAME: ${{ secrets.DAGSHUB_USERNAME }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.DAGSHUB_TOKEN }}
+          MLFLOW_TRACKING_URI: https://dagshub.com/HorasioGit/Eksperimen_SML_Horasio-Nissi-Immanuel.mlflow
+        run: |
+          cd MLProject
+          python modelling.py
+
+      - name: Upload artifacts to GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-artifacts
+          path: |
+            MLProject/confusion_matrix.png
+            MLProject/roc_curve.png
+            MLProject/classification_report.json
+            MLProject/run_id.txt
+
+      - name: Build Docker Image
+        run: |
+          pip install mlflow
+          mlflow models build-docker \
+            --model-uri "MLProject/saved_model" \
+            --name "fraud-detection-horasio"
+
+      - name: Push Docker Image to Docker Hub
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+          docker tag fraud-detection-horasio $DOCKER_USERNAME/fraud-detection-horasio:latest
+          docker push $DOCKER_USERNAME/fraud-detection-horasio:latest
